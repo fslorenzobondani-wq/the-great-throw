@@ -104,6 +104,12 @@ const Music = (() => {
     clearInterval(stopping);
     stopping = setInterval(() => { a.playbackRate = Math.max(.25, a.playbackRate - .08); if (a.playbackRate <= .25) { clearInterval(stopping); a.pause(); } }, 50);
   }
+  let duckT = null;
+  function duck(sec) {   // the soundtrack steps back while an effect plays, then comes back up
+    const a = el(); if (!a) return; clearInterval(duckT); a.volume = .3;
+    const back = Date.now() + sec * 1000;
+    duckT = setInterval(() => { if (Date.now() > back) { a.volume = Math.min(1, a.volume + .05); if (a.volume >= 1) clearInterval(duckT); } }, 40);
+  }
   function toggleMute() { muted = !muted; el().muted = muted; }
   // 5 bar levels (0..1) for the taskbar tray
   function levels() {
@@ -111,7 +117,54 @@ const Music = (() => {
     analyser.getByteFrequencyData(data);
     return [1, 3, 6, 10, 16].map(i => data[i] / 255);
   }
-  return { start, crash, toggleMute, levels, get muted() { return muted; } };
+  return { start, crash, duck, toggleMute, levels, get muted() { return muted; } };
+})();
+
+/* ============================================================
+   SFX: circus sounds made with Web Audio (no files)
+   ============================================================ */
+const Sfx = (() => {
+  let ctx = null;
+  const ok = () => { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) {} return ctx && !Music.muted; };
+  function noiseBuf(d) { const n = Math.floor(ctx.sampleRate * d), b = ctx.createBuffer(1, n, ctx.sampleRate), c = b.getChannelData(0); for (let i = 0; i < n; i++) c[i] = Math.random() * 2 - 1; return b; }
+  function noise(t0, d, type, f0, f1, vol, q) {
+    const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), gn = ctx.createGain();
+    src.buffer = noiseBuf(d); fl.type = type; fl.Q.value = q || 1; fl.frequency.setValueAtTime(f0, t0); fl.frequency.exponentialRampToValueAtTime(f1, t0 + d);
+    gn.gain.setValueAtTime(vol, t0); gn.gain.exponentialRampToValueAtTime(.001, t0 + d);
+    src.connect(fl); fl.connect(gn); gn.connect(ctx.destination); src.start(t0); src.stop(t0 + d);
+  }
+  function tone(t0, d, f0, f1, vol, type) {
+    const o = ctx.createOscillator(), gn = ctx.createGain(); o.type = type || 'sine';
+    o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + d);
+    gn.gain.setValueAtTime(vol, t0); gn.gain.exponentialRampToValueAtTime(.001, t0 + d);
+    o.connect(gn); gn.connect(ctx.destination); o.start(t0); o.stop(t0 + d);
+  }
+  const now = () => ctx.currentTime;
+  return {
+    whoosh() { if (!ok()) return; noise(now(), .35, 'bandpass', 400, 2600, .5, 2); },                                  // the flag flies
+    thud(score) {                                                                                                        // it plants in the wood
+      if (!ok()) return; const t = now(); tone(t, .18, 160, 55, .9); noise(t, .06, 'lowpass', 3000, 400, .6);
+      if (score >= 80) { tone(t + .05, .5, 1320, 1320, .25, 'triangle'); tone(t + .12, .6, 1760, 1760, .2, 'triangle'); } // close to the centre: ding
+    },
+    miss() { if (!ok()) return; tone(now(), .5, 500, 90, .25, 'triangle'); },                                          // off the wheel
+    drumroll(sec) {                                                                                                      // before the duel
+      if (!ok()) return; Music.duck(sec + .6); const t = now();
+      for (let i = 0; i < sec * 22; i++) noise(t + i / 22, .06, 'bandpass', 1800, 1200, .12 + i / (sec * 22) * .25, 1.5);
+      tone(t + sec, .35, 110, 60, .8); noise(t + sec, .7, 'highpass', 6000, 3000, .35);                              // cymbal crash at the end
+    },
+    boom() {                                                                                                             // the leader was hit
+      if (!ok()) return; const t = now(); tone(t, 1.4, 90, 28, 1); noise(t, 1.6, 'lowpass', 1800, 80, 1); noise(t, .25, 'highpass', 4000, 1500, .5);
+    },
+    cheer(sec) {                                                                                                         // the crowd
+      if (!ok()) return; Music.duck(sec); const t = now();
+      noise(t, sec, 'bandpass', 900, 1300, .35, .6); noise(t + .1, sec * .8, 'bandpass', 2200, 1600, .2, .8);
+      for (let i = 0; i < 40; i++) noise(t + Math.random() * sec * .8, .03, 'highpass', 2500, 2000, .25);              // claps
+    },
+    fanfare() {                                                                                                          // end of the match
+      if (!ok()) return; Music.duck(3); const t = now();
+      [[523, 0], [659, .15], [784, .3], [1047, .45], [784, .75], [1047, .9]].forEach(([f, d]) => tone(t + d, d > .8 ? 1.2 : .3, f, f, .25, 'square'));
+    },
+  };
 })();
 
 /* ============================================================
@@ -525,7 +578,14 @@ function startTarget() {
     if (S.scene === 'draft') for (let i = 0; i < 9; i++) { S.sel = (S.sel + d + 9) % 9; if (owner(COUNTRIES[S.sel]) === null) break; }
   }
 
-  function go(sc) { S.scene = sc; S.t = 0; if (sc === 'pair') Cam.start(); updateQR(); if (sc === 'crash') Music.crash(); }
+  function go(sc) {
+    const was = S.scene; S.scene = sc; S.t = 0; if (sc === 'pair') Cam.start(); updateQR();
+    if (sc === 'crash') { Music.crash(); setTimeout(() => Sfx.boom(), 650); }       // tape stops, then BOOM
+    else if (was === 'crash') Music.start();                                          // the soundtrack comes back and keeps looping
+    if (sc === 'result') setTimeout(() => Sfx.cheer(1.8), 700);
+    if (sc === 'lastchance') Sfx.drumroll(2);
+    if (sc === 'ending') Sfx.fanfare();
+  }
   function press() {
     const sc = S.scene;
     if (sc === 'off') { Modem.unlock(); go('splash'); }
@@ -605,7 +665,7 @@ function startTarget() {
   }
 
   function duel() {
-    go('duel'); Music.start();
+    go('duel'); Music.start(); Sfx.drumroll(1.2);
     S.flights = []; S.planted = []; S.left = S.lastChance ? 1 : CONFIG.flags; S.influence = 0; S.wheel = 0;
     // the weaker coin gets the advantage: the wheel starts still
     S.hold = S.adv === S.me ? 1.5 : 0;
@@ -616,7 +676,7 @@ function startTarget() {
   function throwFlag(tx, ty) {
     if (S.left <= 0) return;
     S.left--;
-    S.flights.push({ tx: tx + (Math.random() - .5) * 5, ty: ty + (Math.random() - .5) * 5, t: 0 });
+    S.flights.push({ tx: tx + (Math.random() - .5) * 5, ty: ty + (Math.random() - .5) * 5, t: 0 }); Sfx.whoosh();
   }
   const leaderScale = () => { const s = SPR[S.rival]; return s && s.ok ? 118 / s.im.height : 1; };
   function toWheel(x, y) { const dx = x - CX, dy = y - CY, c = Math.cos(-S.wheel), s = Math.sin(-S.wheel); return { x: dx * c - dy * s, y: dx * s + dy * c }; }
@@ -669,12 +729,12 @@ function startTarget() {
         S.scores[S.turn] = 0; go('crash'); return;
       }
       const d = Math.hypot(l.x, l.y);
-      if (d <= CONFIG.radius) { S.planted.push({ l, t: 0 }); S.influence += Math.max(0, Math.round(100 - d)); }
-      else { S.falling.push({ x: f.tx, y: f.ty, v: 0 }); }
+      if (d <= CONFIG.radius) { const pts = Math.max(0, Math.round(100 - d)); S.planted.push({ l, t: 0, pts }); S.influence += pts; Sfx.thud(pts); }
+      else { S.falling.push({ x: f.tx, y: f.ty, v: 0 }); Sfx.miss(); }
     }
     S.flights = S.flights.filter(f => !f.done);
     S.planted.forEach(p => p.t += dt);
-    if (sectors().every(Boolean)) { S.closed[S.turn] = true; S.scores[S.turn] = S.influence + 200; endTurn(); }   // triangle closed: +200
+    if (sectors().every(Boolean)) { Sfx.cheer(1.6); S.closed[S.turn] = true; S.scores[S.turn] = S.influence + 200; endTurn(); }   // triangle closed: +200
     else if (S.left === 0 && !S.flights.length && !S.falling.length) { S.scores[S.turn] = S.influence; endTurn(); }
   }
 
