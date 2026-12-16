@@ -408,7 +408,7 @@ function startTarget() {
     return T;
   })();
   const camAim = (x, y) => { const r = CONFIG.radius * .95, k = v => Math.max(0, Math.min(1, (v - .2) / .6)), dx = (k(x) - .5) * 2.2 * r, dy = (k(y) - .5) * 2.2 * r, m = Math.min(1, r / Math.max(1e-6, Math.hypot(dx, dy))); return { x: CX + dx * m, y: CY + dy * m }; }; // always on the wheel
-  Cam.onThrow = (x, y) => { S.signal = 1; if (S.scene === 'duel') { const a = camAim(x, y); throwFlag(a.x, a.y); } else if (S.t > 1 && S.scene !== 'pair') press(); }; // outside the duel a throw = OK
+  Cam.onThrow = (x, y) => { S.signal = 1; if (S.phone) return; if (S.scene === 'duel') { const a = camAim(x, y); throwFlag(a.x, a.y); } else if (S.t > 1 && S.scene !== 'pair') press(); }; // outside the duel a throw = OK
   // backup triggers: a tap on the phone or the space bar throws at the current aim
   function throwAtAim() { const a = Cam.found ? camAim(Cam.x, Cam.y) : S.aim || { x: CX, y: CY - 70 }; throwFlag(a.x, a.y); Cam.power = 1; }
   function camPreview(x, y, w, h) {
@@ -1303,12 +1303,12 @@ function startPhone() {
   // touchpad: finger down/move = aim (shown on the laptop), finger up = throw
   let last = 0, pos = null;
   const rel = e => ({ x: Math.max(0, Math.min(1, e.clientX / innerWidth)), y: Math.max(0, Math.min(1, e.clientY / innerHeight)) });
-  const aim = e => { pos = rel(e); const now = performance.now(); if (now - last > 40) { last = now; send({ type: 'aim', ...pos }); } };
-  const release = e => { if (!pos) return; if (e && e.clientX !== undefined) pos = rel(e); send({ type: 'throw', ...pos }); pos = null; trail = 1; };
-  cv.addEventListener('pointerdown', e => { e.preventDefault(); aim(e); });
-  cv.addEventListener('pointermove', e => { if (pos) { e.preventDefault(); aim(e); } });
-  cv.addEventListener('pointerup', e => { e.preventDefault(); release(e); });
-  cv.addEventListener('pointercancel', () => release());
+  // the webcam aims (it follows the pink); a tap on the number in the middle throws
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); const p = rel(e), r = Math.min(cv.width, cv.height) * .3 / Math.min(cv.width, cv.height);
+    const dx = (p.x - .5) * cv.width, dy = (p.y - .5) * cv.height, R = Math.min(cv.width, cv.height) * .36;
+    if (dx * dx + dy * dy <= R * R) { send({ type: 'tap' }); pop = 1; if (navigator.vibrate) navigator.vibrate(30); }
+  });
   ['touchstart', 'touchmove'].forEach(t => cv.addEventListener(t, e => e.preventDefault(), { passive: false })); // the page never scrolls
   (function draw() {
     const W = cv.width, H = cv.height;
