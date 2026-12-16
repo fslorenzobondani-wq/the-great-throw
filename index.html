@@ -254,9 +254,14 @@ function startTarget() {
   // --- real-world data
   // gold today vs yesterday, priced in every currency (free currency-api on jsDelivr, no key)
   const iso = d => d.toISOString().slice(0, 10);
-  const goldOn = date => fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${date}/v1/currencies/xau.json`).then(r => r.json()).then(d => d.xau);
-  Promise.all([goldOn('latest'), goldOn(iso(new Date(Date.now() - 864e5))).catch(() => goldOn(iso(new Date(Date.now() - 2 * 864e5))))]).then(([now, before]) => {
-    Object.keys(GOLD).forEach(c => { if (now[c] && before[c]) GOLD[c] = (now[c] / before[c] - 1) * 100; });
+  const goldOn = date => fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${date}/v1/currencies/xau.json`).then(r => r.json());
+  // the newest published day against the day before IT (today's file only appears once the day is over)
+  goldOn('latest').then(last => {
+    const day = new Date(last.date + 'T12:00:00Z'), back = n => iso(new Date(day.getTime() - n * 864e5));
+    return goldOn(back(1)).catch(() => goldOn(back(2))).then(prev => {
+      const now = last.xau, before = prev.xau;
+      Object.keys(GOLD).forEach(c => { if (now[c] && before[c]) GOLD[c] = (now[c] / before[c] - 1) * 100; });
+    });
   }).catch(() => {}).finally(() => S.dataDone++);
   { const a = document.getElementById('music'); let once = false; const ok = () => { if (!once) { once = true; S.loaded++; } }; a.addEventListener('canplaythrough', ok); a.addEventListener('error', ok); setTimeout(ok, 4000); }
   COUNTRIES.forEach(id => {
