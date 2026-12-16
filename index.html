@@ -272,10 +272,14 @@ function startTarget() {
   // strength of a coin: if gold got more expensive in your currency, your coin got weaker
   const strength = id => CURRENCY[id] ? -GOLD[CURRENCY[id]] : null;
   // who starts: the coin that grew most today against gold; same currency or a censored coin → toss a coin
+  // euro against euro: the currency cannot decide, so public debt does (less debt throws first)
+  // government debt, % of GDP, end of Q1 2026: Eurostat euro indicators, 21 July 2026
+  const DEBT = { germany: 64.4, spain: 101.6, france: 117.6, italy: 138.9 };
   function decide() {
     const a = strength(S.me), b = strength(S.rival);
-    S.toss = a === null || b === null || CURRENCY[S.me] === CURRENCY[S.rival];
-    S.meFirst = S.toss ? Math.random() < .5 : a >= b;
+    S.debt = DEBT[S.me] !== undefined && DEBT[S.rival] !== undefined;
+    S.toss = !S.debt && (a === null || b === null || CURRENCY[S.me] === CURRENCY[S.rival]);
+    S.meFirst = S.debt ? DEBT[S.me] <= DEBT[S.rival] : S.toss ? Math.random() < .5 : a >= b;
   }
   const clock = (id, withMinutes) => {
     const f = new Intl.DateTimeFormat('en-GB', { timeZone: NATIONS[id].tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
@@ -981,7 +985,7 @@ function startTarget() {
         ['people', '2 or 3 players share out the 9 countries.'],
         ['phone', 'Scan the QR: your phone becomes your flag.'],
         ['card', 'A news card decides who fights whom.'],
-        ['coin', 'The strongest currency today throws first.'],
+        ['coin', 'Strongest currency today throws first (euro vs euro: less debt).'],
         ['target', 'Throw 3 flags: the closer to the centre, the more points.'],
         ['boom', 'Never touch the leader: WORLD WAR III, 0 points.'],
         ['tri', 'Close the triangle: +200. All points go to your team.'],
@@ -1099,6 +1103,24 @@ function startTarget() {
       flag(g, S.me, 90, 34, 30, 20); badge(owner(S.me), 105, 62); flag(g, S.rival, 200, 34, 30, 20); badge(owner(S.rival), 215, 62);
       // two gold bars: each currency piles up coins for how much it grew today against gold; the taller pile goes green and starts
       const L = [105, 215], ids = [S.me, S.rival], first = S.meFirst ? 0 : 1, done = S.t > 2.4;
+      if (S.debt) {   // euro vs euro: two piles of debt papers, one sheet per 10% of GDP; the smaller pile goes green and starts
+        g.textAlign = 'center'; g.font = 'bold 8px monospace'; g.fillStyle = '#ffe680'; g.fillText('SAME CURRENCY · PUBLIC DEBT, % OF GDP', 160, 80);
+        L.forEach((x, i) => {
+          const d = DEBT[ids[i]], n = Math.round(d / 10), shown = Math.min(n, Math.floor(S.t / .14)), col = !done ? null : i === first ? ['#c9f0d0', '#1e8a3c'] : ['#f4c2c2', '#8a1e1e'];
+          g.fillStyle = '#6b6f7a'; g.fillRect(x - 24, 198, 48, 8);
+          for (let k = 0; k < shown; k++) {
+            const y = 190 - k * 6, j = k === shown - 1 && shown < n ? -3 : 0, sk = (k % 3) - 1;
+            g.fillStyle = col ? col[1] : '#8c8676'; g.fillRect(x - 18 + sk, y + j, 36, 6);
+            g.fillStyle = col ? col[0] : '#ece6d3'; g.fillRect(x - 17 + sk, y + j, 34, 4);
+            g.fillStyle = col ? col[1] : '#b5ad97'; g.fillRect(x - 12 + sk, y + 1 + j, 18, 1);
+          }
+          const top = 190 - (shown - 1) * 6;
+          if (done) number(d.toFixed(1) + '%', x, top - 8, i === first ? '#7dff9a' : '#ff8080');
+          if (done && i === first) { const b = Math.round(Math.sin(S.t * 8) * 2); flag(g, ids[i], x - 12, top - 36 + b, 24, 16); }
+        });
+        g.font = '7px monospace'; g.fillStyle = '#a9b8e8'; g.fillText('Less debt throws first · Eurostat, Q1 2026', 160, 216);
+        return;
+      }
       L.forEach(x => { g.fillStyle = '#ffd34a'; g.beginPath(); g.moveTo(x - 20, 196); g.lineTo(x + 20, 196); g.lineTo(x + 25, 208); g.lineTo(x - 25, 208); g.fill(); g.fillStyle = '#b8901e'; g.fillRect(x - 25, 206, 50, 2); });
       if (S.toss) {   // same currency (or censored): one coin flipped in the air, it lands on a flag
         const up = Math.min(1, S.t / 1.6), y = 120 - Math.sin(up * Math.PI) * 50;
