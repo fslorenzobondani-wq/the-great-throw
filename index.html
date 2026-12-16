@@ -278,8 +278,9 @@ function startTarget() {
   function decide() {
     const a = strength(S.me), b = strength(S.rival);
     S.debt = DEBT[S.me] !== undefined && DEBT[S.rival] !== undefined;
-    S.toss = !S.debt && (a === null || b === null || CURRENCY[S.me] === CURRENCY[S.rival]);
-    S.meFirst = S.debt ? DEBT[S.me] <= DEBT[S.rival] : S.toss ? Math.random() < .5 : a >= b;
+    S.nk = S.me === 'northkorea' || S.rival === 'northkorea';   // propaganda: its pile shoots up, gets stamped UNVERIFIED and collapses
+    S.toss = !S.debt && !S.nk && (a === null || b === null || CURRENCY[S.me] === CURRENCY[S.rival]);
+    S.meFirst = S.nk ? S.rival === 'northkorea' : S.debt ? DEBT[S.me] <= DEBT[S.rival] : S.toss ? Math.random() < .5 : a >= b;
   }
   const clock = (id, withMinutes) => {
     const f = new Intl.DateTimeFormat('en-GB', { timeZone: NATIONS[id].tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
@@ -894,6 +895,14 @@ function startTarget() {
       g.fillText(players().map(q => 'TEAM ' + (q + 1) + ' ' + total(q)).join('   ·   '), 298, 216);
     }
   }
+  function stamp(text, x, y, col, t, rot = -.06, size = 13) {
+    if (t < 0) return;
+    const k = Math.max(1, 2.2 - t * 6), a = Math.min(1, t * 6);
+    g.save(); g.translate(x, y); g.rotate(rot); g.scale(k, k); g.globalAlpha = a * .92;
+    g.font = `900 ${size}px Impact, "Arial Black", sans-serif`; g.textAlign = 'center'; const w = g.measureText(text).width + 14;
+    g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(-w / 2, -11, w, 20); g.lineWidth = 1; g.strokeRect(-w / 2 + 3, -8, w - 6, 14);
+    g.fillStyle = col; g.fillText(text, 0, 4); g.restore(); g.globalAlpha = 1;
+  }
   function badge(p, x, y) { if (p === null || p === undefined) { g.fillStyle = '#888'; g.fillRect(x - 3, y - 3, 6, 6); return; } g.fillStyle = '#f4f1e6'; g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2); g.fill(); g.fillStyle = PCOL[p]; g.beginPath(); g.arc(x, y, 5.8, 0, Math.PI * 2); g.fill(); number(p + 1, x, y + 3, '#fff'); }
   function groupShot(rivalPick, empty) {
     // PS1-cover group photo: cyan-to-violet gradient, low-poly sofa
@@ -1102,11 +1111,11 @@ function startTarget() {
       g.fillStyle = 'rgba(10,20,60,.8)'; g.fillRect(WIN.x + 2, WIN.y + 12, WIN.w - 4, WIN.h - 14);
       flag(g, S.me, 90, 34, 30, 20); badge(owner(S.me), 105, 62); flag(g, S.rival, 200, 34, 30, 20); badge(owner(S.rival), 215, 62);
       // two gold bars: each currency piles up coins for how much it grew today against gold; the taller pile goes green and starts
-      const L = [105, 215], ids = [S.me, S.rival], first = S.meFirst ? 0 : 1, done = S.t > 2.4;
+      const L = [105, 215], ids = [S.me, S.rival], first = S.meFirst ? 0 : 1, done = S.t > 2.9;
       if (S.debt) {   // euro vs euro: two piles of debt papers, one sheet per 10% of GDP; the smaller pile goes green and starts
-        g.textAlign = 'center'; g.font = 'bold 8px monospace'; g.fillStyle = '#ffe680'; g.fillText('SAME CURRENCY · PUBLIC DEBT, % OF GDP', 160, 80);
+        stamp('SAME CURRENCY · PUBLIC DEBT', 160, 82, '#ff5a4a', S.t, -.05, 10);
         L.forEach((x, i) => {
-          const d = DEBT[ids[i]], n = Math.round(d / 10), shown = Math.min(n, Math.floor(S.t / .14)), col = !done ? null : i === first ? ['#c9f0d0', '#1e8a3c'] : ['#f4c2c2', '#8a1e1e'];
+          const d = DEBT[ids[i]], n = Math.round(d / 10), shown = Math.min(n, Math.max(0, Math.floor((S.t - .5) / .14))), col = !done ? null : i === first ? ['#c9f0d0', '#1e8a3c'] : ['#f4c2c2', '#8a1e1e'];
           g.fillStyle = '#6b6f7a'; g.fillRect(x - 24, 198, 48, 8);
           for (let k = 0; k < shown; k++) {
             const y = 190 - k * 6, j = k === shown - 1 && shown < n ? -3 : 0, sk = (k % 3) - 1;
@@ -1118,7 +1127,7 @@ function startTarget() {
           if (done) number(d.toFixed(1) + '%', x, top - 8, i === first ? '#7dff9a' : '#ff8080');
           if (done && i === first) { const b = Math.round(Math.sin(S.t * 8) * 2); flag(g, ids[i], x - 12, top - 36 + b, 24, 16); }
         });
-        g.font = '7px monospace'; g.fillStyle = '#a9b8e8'; g.fillText('Less debt throws first · Eurostat, Q1 2026', 160, 216);
+        g.textAlign = 'center'; g.font = '7px monospace'; g.fillStyle = '#a9b8e8'; g.fillText('Less debt throws first · Eurostat, Q1 2026', 160, 216);
         return;
       }
       L.forEach(x => { g.fillStyle = '#ffd34a'; g.beginPath(); g.moveTo(x - 20, 196); g.lineTo(x + 20, 196); g.lineTo(x + 25, 208); g.lineTo(x - 25, 208); g.fill(); g.fillStyle = '#b8901e'; g.fillRect(x - 25, 206, 50, 2); });
@@ -1127,9 +1136,22 @@ function startTarget() {
         coin(160, y, S.me, 24, false, up < 1 ? S.t * 18 : 0);
         if (up >= 1) { const x = L[first]; g.fillStyle = '#3fd46b'; g.fillRect(x - 17, 158, 34, 24); flag(g, ids[first], x - 15, 160 + Math.round(Math.sin(S.t * 8)), 30, 20); }
       } else {
-        const v = ids.map(strength), n = v.map(k => Math.max(1, Math.min(13, Math.round(5 + k * 10))));   // +0.40% ≈ 9 coins, −0.30% ≈ 2
+        stamp('MONEY VALUE', 160, 82, '#ffd34a', S.t);
+        const v = ids.map(strength), n = v.map(k => k === null ? 1 : Math.max(1, Math.min(13, Math.round(5 + k * 10))));   // +0.40% ≈ 9 coins, −0.30% ≈ 2
         L.forEach((x, i) => {
-          const shown = Math.min(n[i], Math.floor(S.t / .14)), col = !done ? null : i === first ? ['#3fd46b', '#1e8a3c'] : ['#e04040', '#8a1e1e'];
+          if (ids[i] === 'northkorea') {   // propaganda: the pile shoots off the screen, gets stamped UNVERIFIED, then collapses
+            const t = S.t - .5, rise = Math.min(40, Math.max(0, Math.floor(t / .04))), fall = Math.max(0, S.t - 2.3);
+            for (let k = 0; k < rise; k++) {
+              const y = 192 - k * 7 + fall * fall * 900 * ((k % 5) + 1) / 5, dx = fall ? Math.sin(k * 7) * fall * 60 : 0;
+              if (y > 215) continue;
+              g.fillStyle = '#8a1e1e'; g.beginPath(); g.ellipse(x + dx, y + 2, 16, 4, 0, 0, Math.PI * 2); g.fill();
+              g.fillStyle = '#e04040'; g.beginPath(); g.ellipse(x + dx, y, 16, 4, 0, 0, Math.PI * 2); g.fill();
+            }
+            if (t > .3 && S.t < 2.3) number(Math.floor(Math.min(9999, t * 6000)) + '%', x, 100 + Math.round(Math.sin(S.t * 30)), '#ffe040');
+            stamp('UNVERIFIED', x, 140, '#ff3030', S.t - 1.8, -.25);
+            return;
+          }
+          const shown = Math.min(n[i], Math.max(0, Math.floor((S.t - .5) / .14))), col = !done ? null : i === first ? ['#3fd46b', '#1e8a3c'] : ['#e04040', '#8a1e1e'];
           for (let k = 0; k < shown; k++) {
             const y = 192 - k * 7, j = k === shown - 1 && shown < n[i] ? -3 : 0;   // the newest coin drops in
             g.fillStyle = col ? col[1] : '#8a6418'; g.beginPath(); g.ellipse(x, y + 2 + j, 16, 4, 0, 0, Math.PI * 2); g.fill();
@@ -1137,7 +1159,7 @@ function startTarget() {
           }
           const top = 192 - (shown - 1) * 7;
           if (shown) { g.fillStyle = col ? col[1] : '#7a5410'; g.font = '900 7px "Arial Black", sans-serif'; g.textAlign = 'center'; g.fillText(SYMBOL[CURRENCY[ids[i]]], x, top + 3); }
-          if (done) number((v[i] >= 0 ? '+' : '') + v[i].toFixed(2) + '%', x, top - 8, i === first ? '#7dff9a' : '#ff8080');
+          if (done && v[i] !== null) number((v[i] >= 0 ? '+' : '') + v[i].toFixed(2) + '%', x, top - 8, i === first ? '#7dff9a' : '#ff8080');
           if (done && i === first) { const b = Math.round(Math.sin(S.t * 8) * 2); flag(g, ids[i], x - 12, top - 36 + b, 24, 16); }
         });
       }
