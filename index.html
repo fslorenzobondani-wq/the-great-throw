@@ -591,7 +591,7 @@ function startTarget() {
       else { S.sel = 0; if (owner(COUNTRIES[0]) !== null) move(1); }
     }
     else if (sc === 'win' && S.t > 4) nextDuel();
-    else if (sc === 'coins' && S.t > 2.6) duel();
+    else if (sc === 'coins' && S.t > 2.6) go('switch');   // who throws first: same screen as every turn change
     else if (sc === 'crash' && S.t > 3) endTurn();
     else if (sc === 'switch' && S.t > 1.5) duel();
     else if (sc === 'result' && S.t > 1.5) afterResult();
@@ -1065,16 +1065,16 @@ function startTarget() {
       [0, 1].forEach(i => {
         const x = i ? 205 : 115, win = sc === 'result' && (two ? S.scores[i] > S.scores[1 - i] : i === 0 && S.scores[0] >= S.lastChance.need);
         const s = win ? 1 + Math.sin(S.t * 6) * .08 + .2 : 1, w = 48 * s, h = 32 * s;
-        const dim = sc === 'switch' && i === 0; if (dim) g.globalAlpha = .35;
-        if (sc === 'switch' && i === 1) { const pc = PTXT[owner(D[1])], pl = Math.floor(S.t * 4) % 2; g.strokeStyle = pc; g.lineWidth = pl ? 3 : 2; g.strokeRect(x - 30, 30, 60, 92); }
+        const dim = sc === 'switch' && i !== S.turn; if (dim) g.globalAlpha = .35;
+        if (sc === 'switch' && i === S.turn) { const pc = PTXT[owner(D[i])], pl = Math.floor(S.t * 4) % 2; g.strokeStyle = pc; g.lineWidth = pl ? 3 : 2; g.strokeRect(x - 30, 30, 60, 92); }
         flag(g, flagOf(D[i]), x - w / 2, 70 - h / 2, w, h); badge(owner(D[i]), x, 40);
         if (!two && i === 1) return;
-        number(sc === 'switch' && i === 1 ? '?' : S.scores[i], x, 112, win ? '#ffe680' : '#fff'); g.globalAlpha = 1;
+        number(sc === 'switch' && i >= S.turn ? '?' : S.scores[i], x, 112, win ? '#ffe680' : '#fff'); g.globalAlpha = 1;
         if (S.closed[i]) { g.strokeStyle = '#7dff9a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 8, 130); g.lineTo(x, 122); g.lineTo(x + 8, 130); g.closePath(); g.stroke(); } // triangle closed
       });
       if (sc === 'switch') {   // the phone passes from player 1 to player 2
-        const k = Math.min(1, S.t / 1.5), px = 115 + 90 * (1 - Math.cos(k * Math.PI)) / 2, py = 160 - Math.sin(k * Math.PI) * 18;
-        g.fillStyle = '#222'; g.fillRect(px - 9, py - 15, 18, 30); g.fillStyle = '#ff2bd6'; g.fillRect(px - 7, py - 13, 14, 26); badge(owner(D[1]), px, py);
+        const k = Math.min(1, S.t / 1.5), from = S.turn ? 115 : 205, to = S.turn ? 205 : 115, px = from + (to - from) * (1 - Math.cos(k * Math.PI)) / 2, py = 160 - Math.sin(k * Math.PI) * 18;
+        g.fillStyle = '#222'; g.fillRect(px - 9, py - 15, 18, 30); g.fillStyle = '#ff2bd6'; g.fillRect(px - 7, py - 13, 14, 26); badge(owner(D[S.turn]), px, py);
         sign(186);   // PLAYER n THROWS, in the colour of the one who takes the phone
       }
       if (sc === 'result' && S.t > .8) {   // who won the battle, in words
