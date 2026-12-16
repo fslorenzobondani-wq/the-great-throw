@@ -1022,7 +1022,7 @@ function startTarget() {
       // phone icon held up towards the camera
       const px = 199, py = 146 + Math.round(Math.sin(S.t * 3) * 2);
       g.fillStyle = '#222'; g.fillRect(px, py, 30, 52); g.fillStyle = '#ff2bd6'; g.fillRect(px + 2, py + 3, 26, 46);
-      flag(g, COUNTRIES.find(id => owner(id) === 0) || 'italy', px + 4, py + 18, 22, 15);
+      g.save(); g.translate(px + 15, py + 25); g.scale(1.6, 1.6); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 7.5, 0, Math.PI * 2); g.fill(); badge(0, 0, 0); g.restore();   // same as the phone: player 1
       // ticks: 1 = phone connected, 2 = webcam sees it
       const tick = (x, y, ok) => { g.fillStyle = ok ? '#2f9e3a' : 'rgba(255,255,255,.15)'; g.fillRect(x - 7, y - 7, 14, 14); if (ok) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x - 1, y + 3); g.lineTo(x + 4, y - 3); g.stroke(); } else if (Math.floor(S.t * 2) % 2) { g.fillStyle = '#ffe680'; g.fillRect(x - 1, y - 1, 2, 2); } };
       tick(124, 41, S.phone); tick(232, 41, S.phone && Cam.seen > 1);
