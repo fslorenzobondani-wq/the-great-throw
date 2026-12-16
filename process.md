@@ -101,6 +101,21 @@ Vibe Coding final project (Elisava MAIAD 26/27). One entry per version: what I w
 
 **Messages used:** to fill in.
 
+## v9 · 2026-12-17
+**Wanted:** a fair and readable start of every duel, a clearer turn change, and a phone that is easier to throw with, before the presentation.
+
+**Decisions (and why):**
+- **Who starts = money value:** gold priced in each currency, newest published day against the day before it; the stronger currency gets the clearly taller coin pile and throws first. A stamp MONEY VALUE explains it.
+- **Euro vs euro = public debt** (Eurostat, end of Q1 2026): same currency, so the lower debt starts; stamp SAME CURRENCY · PUBLIC DEBT.
+- **North Korea always starts:** its pile shoots up, a huge UNVERIFIED stamp slams the screen like the BOOM, then NORTH KOREA STARTS anyway. Satire of propaganda, no real data exists.
+- **2 or 3 players, coloured black, blue and green;** circus sign PLAYER n THROWS; a hand-over screen before every turn so it is clear who throws.
+- **Phone: the webcam aims, a tap on the number throws.** Lorenzo tested both: tapping plays better than pushing the phone forward.
+- **News ticker on the character selection:** A CIRCUS OF WORLD POWER.
+
+**Known limits:** the phone link (PeerJS) is testable only on real phones.
+
+**Messages used:** to fill in.
+
 ## Dependency map
 | Service | What for | Owned by |
 | --- | --- | --- |
