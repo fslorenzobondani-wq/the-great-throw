@@ -518,6 +518,17 @@ function startTarget() {
   const flagOf = id => S.world.conquests[id] || id;
   const pick = a => a[Math.floor(Math.random() * a.length)];
   // after a duel: a real story of the winning country points at its next rival; no story left → roulette
+  // hidden link for screenshots and demos: ?vs=china,usa → two teams ready, TRADE WAR card, coins, then China throws at the USA leader
+  const VS = (() => { const v = (new URLSearchParams(location.search).get('vs') || '').split(',').filter(id => COUNTRIES.includes(id)); return v.length === 2 && v[0] !== v[1] ? v : null; })();
+  function quickMatch() {
+    const [a, b] = VS, rest = COUNTRIES.filter(id => id !== a && id !== b);
+    S.n = 2; S.world = { conquests: {}, owner: { [a]: 0, [b]: 1 }, cards: [], out: {} }; S.total = [0, 0]; S.lastChance = null; S.lastChanceDone = false; S.duels = 0;
+    rest.slice(0, 6).forEach((id, i) => S.world.owner[id] = i % 2);   // the 9th country stays neutral
+    S.startOwner = { ...S.world.owner }; S.last = null; S.me = a;
+    const kind = (a === 'china' && b === 'usa') || (a === 'usa' && b === 'china') ? 'tariffs' : 'roulette';
+    S.scenario = { kind, from: b, a: b, b: a, open: [a] };   // the story is told from the target's side: "USA slaps tariffs on China. China hits back."
+    Cam.on === true ? go('win') : go('pair');
+  }
   function scenarioAfter(winner) {
     const stories = winner ? (STORIES[winner] || []).map(sc => ({ sc, o: sc.opens.filter(id => id !== winner && enemies(winner, id)) })).filter(x => x.o.length) : [];
     if (winner && owner(winner) !== null && stories.length) { const { sc, o } = pick(stories); return { kind: sc.kind, from: winner, a: winner, b: pick(o), open: o }; }
@@ -567,7 +578,7 @@ function startTarget() {
     const sc = S.scene;
     if (sc === 'off') { Modem.unlock(); go('splash'); }
     else if (sc === 'splash' || sc === 'dial') { Modem.stop(); Music.start(); go('title'); } // skip the intro
-    else if (sc === 'title') { Music.start(); S.sel = 0; go('rules'); }
+    else if (sc === 'title') { Music.start(); S.sel = 0; if (VS) return quickMatch(); go('rules'); }
     else if (sc === 'rules' && S.t > 1.5) go('players');
     else if (sc === 'players') {                       // how many players: 2, 3 or 4
       S.n = S.sel + 2; S.world = { conquests: {}, owner: {}, cards: [], out: {} }; S.total = Array(S.sel + 2).fill(0); S.lastChance = null; S.picker = 0; S.duels = 0; S.sel = 0; S.me = null; go('draft');
