@@ -516,7 +516,8 @@ function startTarget() {
     g.fillText(line, x, y);
   }
   // players own countries: S.world.owner[id] = 0..3 (null = neutral). S.world.conquests[id] = flag flying over it
-  const PCOL = ['#ff2bd6', '#3ad8ff', '#ffe040', '#7dff9a'];
+  const PCOL = ['#16161c', '#2b6cff', '#22b14c'];   // player 1 black, 2 blue, 3 green
+  const PTXT = ['#e6e6e6', '#7fa8ff', '#6fe08c'];   // the same colours, readable on the dark screens
   const owner = id => { const o = S.world.owner[id]; return o === undefined ? null : o; };
   const out = id => !!(S.world.out || {})[id];
   const enemies = (a, b) => owner(a) !== null && owner(b) !== null && owner(a) !== owner(b) && !out(a) && !out(b);
@@ -547,7 +548,7 @@ function startTarget() {
       const i = Math.floor((p.x - 8) / 34);
       if (i >= 0 && i < 9 && p.y > 60 && p.y < 200) { if (owner(COUNTRIES[i]) !== null) return; if (i === S.sel) press(); else S.sel = i; return; }
     }
-    if (S.scene === 'players' && p.y > 60 && p.y < 190) { const i = Math.max(0, Math.min(2, Math.floor((p.x - 40) / 80))); if (i === S.sel) press(); else S.sel = i; return; }
+    if (S.scene === 'players' && p.y > 60 && p.y < 190) { const i = Math.max(0, Math.min(1, Math.floor((p.x - 80) / 80))); if (i === S.sel) press(); else S.sel = i; return; }
     press();
   });
   addEventListener('keydown', e => {
@@ -559,7 +560,7 @@ function startTarget() {
     if (e.key === 'Enter' || e.key === ' ') press();
   });
   function move(d) {
-    if (S.scene === 'players') S.sel = (S.sel + d + 3) % 3;
+    if (S.scene === 'players') S.sel = (S.sel + d + 2) % 2;
     if (S.scene === 'draft') for (let i = 0; i < 9; i++) { S.sel = (S.sel + d + 9) % 9; if (owner(COUNTRIES[S.sel]) === null) break; }
   }
 
@@ -694,7 +695,7 @@ function startTarget() {
     if (S.scene === 'draft' && Cam.found) {                                         // choose by pointing the phone
       const list = COUNTRIES.filter(id => owner(id) === null); if (list.length) S.sel = COUNTRIES.indexOf(list[Math.min(list.length - 1, Math.floor(Cam.x * list.length))]);
     }
-    if (S.scene === 'players' && Cam.found) S.sel = Math.min(2, Math.floor(Cam.x * 3));
+    if (S.scene === 'players' && Cam.found) S.sel = Math.min(1, Math.floor(Cam.x * 2));
     if (S.scene !== 'duel') return;
     if (S.hold > 0) S.hold -= dt;
     else {
@@ -761,7 +762,7 @@ function startTarget() {
         const step = Math.min(23, (218 - heads * 12) / Math.max(1, rows)); let y = 4;
         list.forEach(gr => {
           if (!gr.ids.length) return;
-          badge(gr.p, x + 6, y + 5); if (gr.p !== null) number(total(gr.p), x + 21, y + 8, PCOL[gr.p]); else number('?', x + 18, y + 8, '#aaa'); y += 12;
+          badge(gr.p, x + 6, y + 5); if (gr.p !== null) number(total(gr.p), x + 21, y + 8, PTXT[gr.p]); else number('?', x + 18, y + 8, '#aaa'); y += 12;
           gr.ids.forEach(id => { pos[id] = [x, y]; y += step; });
         });
       });
@@ -853,7 +854,7 @@ function startTarget() {
 
   // final screen: the winning team, a globe turning into its colour, its starting flags orbiting around, who it defeated
   function winScreen() {
-    const t = S.t, p = S.champ, col = PCOL[p], start = COUNTRIES.filter(id => (S.startOwner || {})[id] === p);
+    const t = S.t, p = S.champ, col = PTXT[p], start = COUNTRIES.filter(id => (S.startOwner || {})[id] === p);
     g.fillStyle = '#060b24'; g.fillRect(0, 0, W, 226);
     for (let i = 0; i < 60; i++) {   // confetti in the team colour and white
       const x = (i * 47 + Math.sin(t * 2 + i) * 12) % W, y = ((i * 23) % 240 + t * (35 + i % 5 * 10)) % 250 - 20;
@@ -889,7 +890,7 @@ function startTarget() {
       g.fillText(players().map(q => 'TEAM ' + (q + 1) + ' ' + total(q)).join('   ·   '), 298, 216);
     }
   }
-  function badge(p, x, y) { if (p === null || p === undefined) { g.fillStyle = '#888'; g.fillRect(x - 3, y - 3, 6, 6); return; } g.fillStyle = PCOL[p]; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill(); number(p + 1, x, y + 3, '#0a246a'); }
+  function badge(p, x, y) { if (p === null || p === undefined) { g.fillStyle = '#888'; g.fillRect(x - 3, y - 3, 6, 6); return; } g.fillStyle = '#f4f1e6'; g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2); g.fill(); g.fillStyle = PCOL[p]; g.beginPath(); g.arc(x, y, 5.8, 0, Math.PI * 2); g.fill(); number(p + 1, x, y + 3, '#fff'); }
   function groupShot(rivalPick, empty) {
     // PS1-cover group photo: cyan-to-violet gradient, low-poly sofa
     live(null);
@@ -977,7 +978,7 @@ function startTarget() {
       g.fillStyle = '#fdfdf6'; g.fillRect(x + 2, y + 12, w - 4, h - 14);
       g.fillStyle = '#0a246a'; g.font = '900 13px Impact, "Arial Black", sans-serif'; g.fillText('HOW TO PLAY', x + 10, y + 29);
       const R = [
-        ['people', '2-4 players share out the 9 countries.'],
+        ['people', '2 or 3 players share out the 9 countries.'],
         ['phone', 'Scan the QR: your phone becomes your flag.'],
         ['card', 'A news card decides who fights whom.'],
         ['coin', 'The strongest currency today throws first.'],
@@ -990,7 +991,7 @@ function startTarget() {
       R.forEach(([ic, txt], i) => {
         const t = S.t - .4 - i * .6; if (t < 0) return;
         const ly = y + 44 + i * 18, ix = x + 16;
-        if (ic === 'people') PCOL.forEach((c, k) => { g.fillStyle = c; g.fillRect(ix - 7 + k * 4, ly - 7, 3, 3); g.fillRect(ix - 8 + k * 4, ly - 3, 4, 5); });
+        if (ic === 'people') PCOL.forEach((c, k) => { g.fillStyle = c; g.fillRect(ix - 6 + k * 5, ly - 7, 3, 3); g.fillRect(ix - 7 + k * 5, ly - 3, 4, 5); });
         if (ic === 'phone') { g.fillStyle = '#222'; g.fillRect(ix - 4, ly - 8, 8, 13); g.fillStyle = '#ff2bd6'; g.fillRect(ix - 3, ly - 7, 6, 11); }
         if (ic === 'card') { g.fillStyle = '#d32626'; g.fillRect(ix - 5, ly - 8, 10, 13); g.fillStyle = '#fff'; g.fillRect(ix - 3, ly - 6, 6, 2); g.fillRect(ix - 3, ly - 2, 6, 1); }
         if (ic === 'coin') coin(ix, ly - 2, 'usa', 6);
@@ -1075,20 +1076,20 @@ function startTarget() {
       }
       return;
     }
-    if (sc === 'players') {   // pixel people: 2, 3 or 4 players
+    if (sc === 'players') {   // pixel people: 2 or 3 players
       groupShot(false, true);
-      g.fillStyle = 'rgba(10,20,60,.8)'; g.fillRect(30, 50, 260, 150);
-      [2, 3, 4].forEach((n, i) => {
-        const cx = 80 + i * 80, sel = i === S.sel, b = sel ? Math.round(Math.sin(S.t * 8) * 2) : 0;
-        if (sel) { g.fillStyle = 'rgba(255,240,140,.35)'; g.fillRect(cx - 38, 60, 76, 130); }
+      g.fillStyle = 'rgba(244,241,230,.92)'; g.fillRect(70, 50, 180, 150);
+      [2, 3].forEach((n, i) => {
+        const cx = 120 + i * 80, sel = i === S.sel, b = sel ? Math.round(Math.sin(S.t * 8) * 2) : 0;
+        if (sel) { g.fillStyle = 'rgba(255,210,60,.55)'; g.fillRect(cx - 38, 60, 76, 130); }
         for (let k = 0; k < n; k++) { const x = cx - (n - 1) * 8 + k * 16; g.fillStyle = PCOL[k]; g.fillRect(x - 4, 100 + b, 8, 8); g.fillRect(x - 6, 110 + b, 12, 18); g.fillRect(x - 5, 128 + b, 4, 12); g.fillRect(x + 1, 128 + b, 4, 12); }
-        number(n, cx, 172, sel ? '#ffe680' : '#fff');
+        number(n, cx, 172, '#0a246a');
       });
       return;
     }
     if (sc === 'draft') {     // everybody takes countries in turn
       groupShot(false);
-      g.fillStyle = PCOL[S.picker]; g.fillRect(118, 14, 84, 40); g.fillStyle = '#0a246a'; g.fillRect(120, 16, 80, 36);
+      g.fillStyle = PTXT[S.picker]; g.fillRect(118, 14, 84, 40); g.fillStyle = '#0a246a'; g.fillRect(120, 16, 80, 36);
       flag(g, COUNTRIES[S.sel], 146, 22, 36, 24); badge(S.picker, 132, 34);
       return;
     }
@@ -1193,7 +1194,19 @@ function startTarget() {
     for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#f4efe6' : '#d32626'; g.fillRect(64 + i * 12, 118, 12, 6); }
   }
 
+  function sign() {   // circus sign at the top: PLAYER n THROWS, in the player's colour
+    const p = owner(S.me); if (p === null || p === undefined) return;
+    const w = 128, h = 22, x = 160 - w / 2, y = 4;
+    g.fillStyle = '#b5121b'; g.fillRect(x - 3, y - 3, w + 6, h + 6); g.fillStyle = '#f4ecd2'; g.fillRect(x, y, w, h);
+    for (let i = 0; i < 18; i++) {   // bulbs chasing around the frame
+      const on = (Math.floor(S.t * 8) + i) % 3 === 0, bx = i < 9 ? x - 1 + i * (w + 2) / 8 : x - 1 + (i - 9) * (w + 2) / 8, by = i < 9 ? y - 2 : y + h + 1;
+      g.fillStyle = on ? '#fff6a8' : '#c99a2e'; g.fillRect(Math.round(bx), Math.round(by), 2, 2);
+    }
+    g.textAlign = 'center'; g.font = '900 12px Impact, "Arial Black", sans-serif'; g.fillStyle = PCOL[p];
+    g.fillText(`PLAYER ${p + 1} THROWS`, 160, y + 16);
+  }
   function hud() {
+    sign();
     const pill = (x, y, w, h) => { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x, y, w, h); };
     if (S.me) { pill(6, 6, 46, 20); flag(g, flagOf(S.me), 10, 9, 21, 14); badge(owner(S.me), 42, 16); }      // who is throwing
     if (Cam.on === true) {   // throw power: fill it to the top and the flag goes
@@ -1226,7 +1239,7 @@ function startPhone() {
   document.getElementById('stage').style.display = 'none';
   const pad = document.getElementById('pad'); pad.style.display = 'block';
   const cv = document.getElementById('padc'), g = cv.getContext('2d');
-  let conn = null, connected = false, start = null, country = 0, trail = 0, player = Math.max(1, Math.min(4, Number(new URLSearchParams(location.search).get('p')) || 1)), pop = 0;
+  let conn = null, connected = false, start = null, country = 0, trail = 0, player = Math.max(1, Math.min(3, Number(new URLSearchParams(location.search).get('p')) || 1)), pop = 0;
   const id = new URLSearchParams(location.search).get('id'), fromLink = new URLSearchParams(location.search).get('flag');
   if (COUNTRIES.includes(fromLink)) country = COUNTRIES.indexOf(fromLink);
   function size() { cv.width = Math.round(innerWidth * (devicePixelRatio || 1)); cv.height = Math.round(innerHeight * (devicePixelRatio || 1)); g.imageSmoothingEnabled = false; }
@@ -1256,8 +1269,8 @@ function startPhone() {
     const W = cv.width, H = cv.height;
     // pink screen (what the webcam tracks) with the flag in its real proportions, centred
     g.fillStyle = trail > 0 ? '#ffffff' : '#ff2bd6'; g.fillRect(0, 0, W, H);
-    // whose turn it is: the player's number in their colour (1 pink, 2 cyan, 3 yellow, 4 green); pops when it changes
-    const COL = ['#ff2bd6', '#3ad8ff', '#ffe040', '#7dff9a'], r = Math.round(Math.min(W, H) * .3 * (1 + pop * .25));
+    // whose turn it is: the player's number in their colour (1 black, 2 blue, 3 green) in the middle; the pink around it is what the webcam tracks
+    const COL = ['#16161c', '#2b6cff', '#22b14c'], r = Math.round(Math.min(W, H) * .3 * (1 + pop * .25));
     g.fillStyle = '#fff'; g.beginPath(); g.arc(W / 2, H / 2, r, 0, Math.PI * 2); g.fill();
     g.fillStyle = COL[player - 1]; g.beginPath(); g.arc(W / 2, H / 2, r * .86, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${Math.round(r * 1.25)}px Impact, "Arial Black", sans-serif`;
