@@ -280,7 +280,7 @@ function startTarget() {
     S.debt = DEBT[S.me] !== undefined && DEBT[S.rival] !== undefined;
     S.nk = S.me === 'northkorea' || S.rival === 'northkorea';   // propaganda: its pile shoots up, gets stamped UNVERIFIED and collapses
     S.toss = !S.debt && !S.nk && (a === null || b === null || CURRENCY[S.me] === CURRENCY[S.rival]);
-    S.meFirst = S.nk ? S.rival === 'northkorea' : S.debt ? DEBT[S.me] <= DEBT[S.rival] : S.toss ? Math.random() < .5 : a >= b;
+    S.meFirst = S.nk ? S.me === 'northkorea' : S.debt ? DEBT[S.me] <= DEBT[S.rival] : S.toss ? Math.random() < .5 : a >= b;
   }
   const clock = (id, withMinutes) => {
     const f = new Intl.DateTimeFormat('en-GB', { timeZone: NATIONS[id].tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
@@ -1065,14 +1065,17 @@ function startTarget() {
       [0, 1].forEach(i => {
         const x = i ? 205 : 115, win = sc === 'result' && (two ? S.scores[i] > S.scores[1 - i] : i === 0 && S.scores[0] >= S.lastChance.need);
         const s = win ? 1 + Math.sin(S.t * 6) * .08 + .2 : 1, w = 48 * s, h = 32 * s;
+        const dim = sc === 'switch' && i === 0; if (dim) g.globalAlpha = .35;
+        if (sc === 'switch' && i === 1) { const pc = PTXT[owner(D[1])], pl = Math.floor(S.t * 4) % 2; g.strokeStyle = pc; g.lineWidth = pl ? 3 : 2; g.strokeRect(x - 30, 30, 60, 92); }
         flag(g, flagOf(D[i]), x - w / 2, 70 - h / 2, w, h); badge(owner(D[i]), x, 40);
         if (!two && i === 1) return;
-        number(sc === 'switch' && i === 1 ? '?' : S.scores[i], x, 112, win ? '#ffe680' : '#fff');
+        number(sc === 'switch' && i === 1 ? '?' : S.scores[i], x, 112, win ? '#ffe680' : '#fff'); g.globalAlpha = 1;
         if (S.closed[i]) { g.strokeStyle = '#7dff9a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 8, 130); g.lineTo(x, 122); g.lineTo(x + 8, 130); g.closePath(); g.stroke(); } // triangle closed
       });
       if (sc === 'switch') {   // the phone passes from player 1 to player 2
         const k = Math.min(1, S.t / 1.5), px = 115 + 90 * (1 - Math.cos(k * Math.PI)) / 2, py = 160 - Math.sin(k * Math.PI) * 18;
-        g.fillStyle = '#222'; g.fillRect(px - 9, py - 15, 18, 30); g.fillStyle = '#ff2bd6'; g.fillRect(px - 7, py - 13, 14, 26); flag(g, flagOf(D[1]), px - 5, py - 4, 10, 7);
+        g.fillStyle = '#222'; g.fillRect(px - 9, py - 15, 18, 30); g.fillStyle = '#ff2bd6'; g.fillRect(px - 7, py - 13, 14, 26); badge(owner(D[1]), px, py);
+        sign(186);   // PLAYER n THROWS, in the colour of the one who takes the phone
       }
       if (sc === 'result' && S.t > .8) {   // who won the battle, in words
         const [a, b] = D, L = S.lastChance, tie = !L && S.scores[0] === S.scores[1];
@@ -1137,19 +1140,19 @@ function startTarget() {
         if (up >= 1) { const x = L[first]; g.fillStyle = '#3fd46b'; g.fillRect(x - 17, 158, 34, 24); flag(g, ids[first], x - 15, 160 + Math.round(Math.sin(S.t * 8)), 30, 20); }
       } else {
         stamp('MONEY VALUE', 160, 82, '#ffd34a', S.t);
+        S.nkFx = S.nk;
         const v = ids.map(strength), gap = v[0] !== null && v[1] !== null ? Math.min(4, Math.round(Math.abs(v[0] - v[1]) * 10)) : 4;
         const n = [0, 1].map(i => i === first ? 9 + gap : Math.max(2, 6 - gap));   // the stronger currency always gets the taller pile; the bigger the gap, the bigger the difference
         L.forEach((x, i) => {
           if (ids[i] === 'northkorea') {   // propaganda: the pile shoots off the screen, gets stamped UNVERIFIED, then collapses
-            const t = S.t - .5, rise = Math.min(40, Math.max(0, Math.floor(t / .04))), fall = Math.max(0, S.t - 2.3);
+            const t = S.t - .5, rise = Math.min(40, Math.max(0, Math.floor(t / .04))), fall = 0;
             for (let k = 0; k < rise; k++) {
               const y = 192 - k * 7 + fall * fall * 900 * ((k % 5) + 1) / 5, dx = fall ? Math.sin(k * 7) * fall * 60 : 0;
               if (y > 215) continue;
               g.fillStyle = '#8a1e1e'; g.beginPath(); g.ellipse(x + dx, y + 2, 16, 4, 0, 0, Math.PI * 2); g.fill();
               g.fillStyle = '#e04040'; g.beginPath(); g.ellipse(x + dx, y, 16, 4, 0, 0, Math.PI * 2); g.fill();
             }
-            if (t > .3 && S.t < 2.3) number(Math.floor(Math.min(9999, t * 6000)) + '%', x, 100 + Math.round(Math.sin(S.t * 30)), '#ffe040');
-            stamp('UNVERIFIED', 160, 110, '#ff3030', S.t - 1.8, .06);
+            if (t > .3) number(Math.floor(Math.min(9999, t * 6000)) + '%', x, 100 + Math.round(Math.sin(S.t * 30)), '#ffe040');
             return;
           }
           const shown = Math.min(n[i], Math.max(0, Math.floor((S.t - .5) / .14))), col = !done ? null : i === first ? ['#3fd46b', '#1e8a3c'] : ['#e04040', '#8a1e1e'];
@@ -1163,6 +1166,20 @@ function startTarget() {
           if (shown && v[i] !== null) { const val = v[i] * shown / n[i]; number((val >= 0 ? '+' : '') + val.toFixed(2) + '%', x, top - 8, !done ? '#fff' : i === first ? '#7dff9a' : '#ff8080'); }
           if (done && i === first) { const b = Math.round(Math.sin(S.t * 8) * 2); flag(g, ids[i], x - 12, top - 36 + b, 24, 16); }
         });
+      }
+      if (S.nk) {   // propaganda: a huge UNVERIFIED stamp slams the screen like the BOOM, then North Korea goes first anyway
+        const t = S.t - 1.8;
+        if (t > 0 && t < .12) { g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(0, 0, W, H); }
+        if (t > 0) {
+          const sh = Math.max(0, .5 - t) * 10; g.save(); g.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh);
+          stamp('UNVERIFIED', 160, 118, '#ff2a2a', t, -.14, 36); g.restore();
+        }
+        if (S.t > 2.6) {
+          const w = 196, x = 160 - w / 2, y = 170, b = Math.round(Math.sin(S.t * 8) * 1.5);
+          g.fillStyle = '#b5121b'; g.fillRect(x - 3, y - 3 + b, w + 6, 30); g.fillStyle = '#f4ecd2'; g.fillRect(x, y + b, w, 24);
+          flag(g, 'northkorea', x + 6, y + 5 + b, 21, 14);
+          g.textAlign = 'center'; g.font = '900 13px Impact, "Arial Black", sans-serif'; g.fillStyle = '#b5121b'; g.fillText('NORTH KOREA STARTS', 172, y + 17 + b);
+        }
       }
       return;
     }
@@ -1239,9 +1256,9 @@ function startTarget() {
     for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#f4efe6' : '#d32626'; g.fillRect(64 + i * 12, 118, 12, 6); }
   }
 
-  function sign() {   // circus sign at the top: PLAYER n THROWS, in the player's colour
+  function sign(y = 4) {   // circus sign: PLAYER n THROWS, in the player's colour
     const p = owner(S.me); if (p === null || p === undefined) return;
-    const w = 128, h = 22, x = 160 - w / 2, y = 4;
+    const w = 128, h = 22, x = 160 - w / 2;
     g.fillStyle = '#b5121b'; g.fillRect(x - 3, y - 3, w + 6, h + 6); g.fillStyle = '#f4ecd2'; g.fillRect(x, y, w, h);
     for (let i = 0; i < 18; i++) {   // bulbs chasing around the frame
       const on = (Math.floor(S.t * 8) + i) % 3 === 0, bx = i < 9 ? x - 1 + i * (w + 2) / 8 : x - 1 + (i - 9) * (w + 2) / 8, by = i < 9 ? y - 2 : y + h + 1;
