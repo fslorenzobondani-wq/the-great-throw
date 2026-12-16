@@ -903,6 +903,16 @@ function startTarget() {
     g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(-w / 2, -11, w, 20); g.lineWidth = 1; g.strokeRect(-w / 2 + 3, -8, w - 6, 14);
     g.fillStyle = col; g.fillText(text, 0, 4); g.restore(); g.globalAlpha = 1;
   }
+  function ticker(text) {   // TV news strip scrolling at the bottom of the screen
+    const y = 213, h = 13, msg = (text + '   ·   ').repeat(6);
+    g.fillStyle = '#0a246a'; g.fillRect(0, y, W, h); g.fillStyle = '#d32626'; g.fillRect(0, y, 40, h);
+    g.font = 'bold 9px "Arial Black", sans-serif'; g.textAlign = 'left'; g.fillStyle = '#ffe680';
+    const step = g.measureText(text + '   ·   ').width, off = (S.t * 40) % step;
+    let x = 44 - off;   // letter by letter, so nothing slides under the LIVE box (text sits on its own sharp layer, which a clip would not cut)
+    for (const ch of msg) { const w = g.measureText(ch).width; if (x >= 44 && x + w <= W) g.fillText(ch, x, y + 10); x += w; if (x > W) break; }
+    g.font = 'bold 8px "Arial Black", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('LIVE', 20, y + 10);
+    if (Math.floor(S.t * 2) % 2) { g.fillStyle = '#fff'; g.beginPath(); g.arc(6, y + 6.5, 2, 0, Math.PI * 2); g.fill(); }
+  }
   function badge(p, x, y) { if (p === null || p === undefined) { g.fillStyle = '#888'; g.fillRect(x - 3, y - 3, 6, 6); return; } g.fillStyle = '#f4f1e6'; g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2); g.fill(); g.fillStyle = PCOL[p]; g.beginPath(); g.arc(x, y, 5.8, 0, Math.PI * 2); g.fill(); number(p + 1, x, y + 3, '#fff'); }
   function groupShot(rivalPick, empty) {
     // PS1-cover group photo: cyan-to-violet gradient, low-poly sofa
@@ -1107,6 +1117,7 @@ function startTarget() {
       groupShot(false);
       g.fillStyle = PTXT[S.picker]; g.fillRect(118, 14, 84, 40); g.fillStyle = '#0a246a'; g.fillRect(120, 16, 80, 36);
       flag(g, COUNTRIES[S.sel], 146, 22, 36, 24); badge(S.picker, 132, 34);
+      ticker('THE CIRCLE OF THE WORLD POWER');
       return;
     }
     if (sc === 'coins') {
