@@ -116,6 +116,22 @@ Vibe Coding final project (Elisava MAIAD 26/27). One entry per version: what I w
 
 **Messages used:** to fill in.
 
+## v10 · 2026-12-17
+**Wanted:** the night before the presentation: leaders that look institutional when you pick them and exposed on the wheel, a clearer selection screen, a cleaner How to Play.
+
+**Decisions (and why):**
+- **Two poses per leader:** composed, arms down and empty hands on the character selection; arms open on the wheel. The props (drone, barrel, magnifier, toy horse, binoculars) were dropped: Lorenzo found them weak symbols; props with a real meaning may come later.
+- **Drawings retouched by hand, not regenerated:** the open-arms jacket follows the open pose of an existing drawing, recoloured to each jacket, with each leader's own head, collar, pin and legs. Free, and the style stays the same as the other drawings. The Italian pin's green stripe was transparent: filled.
+- **Wider target for everyone:** the open arms count as touching the leader, so all nine are equally hard to frame.
+- **Circus seal on the selection screen:** the duel's target (red and white rings, gold rim) inside two red olive branches, placed like the UN emblem: a citation, not a copy, because the real emblem cannot be used without permission.
+- **Team board:** team 1's flags stack on the left, team 2 on the right (team 3 next to team 1); the picking team's number blinks and a ghost of the hovered country waits in its next slot.
+- **How to Play:** no heads behind the window; the phone line now says aim with the phone, tap your number to throw.
+- **Images loaded with a version number** (?v=2) so browsers drop the old cached drawings.
+
+**Known limits:** small retouch seams on some jackets are visible only up close.
+
+**Messages used:** to fill in.
+
 ## Dependency map
 | Service | What for | Owned by |
 | --- | --- | --- |
