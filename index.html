@@ -239,17 +239,19 @@ function startTarget() {
   function save() { try { localStorage.setItem('gt-world', JSON.stringify(S.world)); } catch (e) {} }
 
   // --- sprites + collision masks
-  const SPR = {};
-  COUNTRIES.forEach(id => {
-    const im = new Image(); SPR[id] = { im, ok: false, mask: null };
+  // two poses per leader: composed for the character selection (SPR), arms open on the wheel (SPO, also the hit mask)
+  const SPR = {}, SPO = {};
+  const loadSprite = (box, id, file) => {
+    const im = new Image(); box[id] = { im, ok: false, mask: null };
     im.onerror = () => S.loaded++;
     im.onload = () => {
-      SPR[id].ok = true; S.loaded++;
-      try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const cg = c.getContext('2d'); cg.drawImage(im, 0, 0); SPR[id].mask = cg.getImageData(0, 0, im.width, im.height); }
-      catch (e) { SPR[id].mask = null; } // opened as a local file: approximate collision
+      box[id].ok = true; S.loaded++;
+      try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const cg = c.getContext('2d'); cg.drawImage(im, 0, 0); box[id].mask = cg.getImageData(0, 0, im.width, im.height); }
+      catch (e) { box[id].mask = null; } // opened as a local file: approximate collision
     };
-    im.src = 'img/' + id + '.png';
-  });
+    im.src = 'img/' + file + '.png';
+  };
+  COUNTRIES.forEach(id => { loadSprite(SPR, id, id); loadSprite(SPO, id, id + '_open'); });
 
   // --- real-world data
   // gold today vs yesterday, priced in every currency (free currency-api on jsDelivr, no key)
@@ -666,11 +668,11 @@ function startTarget() {
     S.left--;
     S.flights.push({ tx: tx + (Math.random() - .5) * 5, ty: ty + (Math.random() - .5) * 5, t: 0 });
   }
-  const leaderScale = () => { const s = SPR[S.rival]; return s && s.ok ? 118 / s.im.height : 1; };
+  const leaderScale = () => { const s = SPO[S.rival]; return s && s.ok ? 118 / s.im.height : 1; };
   function toWheel(x, y) { const dx = x - CX, dy = y - CY, c = Math.cos(-S.wheel), s = Math.sin(-S.wheel); return { x: dx * c - dy * s, y: dx * s + dy * c }; }
   function toScreen(l) { const c = Math.cos(S.wheel), s = Math.sin(S.wheel); return { x: CX + l.x * c - l.y * s, y: CY + l.x * s + l.y * c }; }
   function hitsLeader(l) {
-    const sp = SPR[S.rival]; if (!sp || !sp.ok) return Math.abs(l.x) < 25 && Math.abs(l.y) < 55;
+    const sp = SPO[S.rival]; if (!sp || !sp.ok) return Math.abs(l.x) < 25 && Math.abs(l.y) < 55;
     const k = leaderScale(), sx = Math.floor(l.x / k + sp.im.width / 2), sy = Math.floor(l.y / k + sp.im.height / 2);
     if (sx < 0 || sy < 0 || sx >= sp.im.width || sy >= sp.im.height) return false;
     if (!sp.mask) return true;
@@ -691,7 +693,7 @@ function startTarget() {
     S.t += dt; S.clock = (S.clock || 0) + dt;
     Cam.tick(dt, S.clock);
     if (S.scene === 'pair') { S.pairOk = S.phone && Cam.seen > 1 ? (S.pairOk || 0) + dt : 0; if (S.pairOk > .8) go('win'); }   // both ticks green, then go
-    const sc = S.scene, prog = S.loaded / 10;
+    const sc = S.scene, prog = S.loaded / 19;
     if (sc === 'splash' && ((S.t > 2.2 && prog >= 1) || S.t > 6)) { Modem.play(); go('dial'); }
     else if (sc === 'dial' && ((S.t > 3 && S.dataDone >= 10) || S.t > 7)) { Modem.stop(); Music.start(); go('title'); }
     S.resend = (S.resend || 0) + dt; if (S.resend > 1.2) { S.resend = 0; sendFlag(); }
@@ -829,7 +831,7 @@ function startTarget() {
     // rim with bulbs
     g.strokeStyle = '#c8a14a'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.stroke();
     for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; g.fillStyle = (Math.floor(S.t * 5) + i) % 2 ? '#fff3a0' : '#8a6a20'; g.fillRect(Math.round(Math.cos(a) * R) - 1, Math.round(Math.sin(a) * R) - 1, 3, 3); }
-    const sp = SPR[S.rival];
+    const sp = SPO[S.rival];
     // the leader, strapped to the wheel
     if (sp && sp.ok) { const k = leaderScale(), jx = (Math.random() - .5) * .6; g.drawImage(sp.im, -sp.im.width * k / 2 + jx, -sp.im.height * k / 2, sp.im.width * k, sp.im.height * k); }
     g.restore();
@@ -989,7 +991,7 @@ function startTarget() {
         for (let i = 0; i < 12; i++) if ((Math.floor(S.t * 10) - i) % 4 === 0) { g.fillStyle = '#ffe680'; g.fillRect(70 + i * 15, 194, 4, 3); }
       }
       // progress bar made of blocks: real loading + real data
-      const p = sc === 'splash' ? Math.min(1, S.loaded / 10) : Math.min(1, S.dataDone / 10);
+      const p = sc === 'splash' ? Math.min(1, S.loaded / 19) : Math.min(1, S.dataDone / 10);
       g.strokeStyle = '#a9c8ff'; g.lineWidth = 1; g.strokeRect(80.5, 216.5, 160, 10);
       for (let i = 0; i < Math.round(p * 19); i++) { g.fillStyle = '#2f9e3a'; g.fillRect(83 + i * 8, 219, 6, 5); }
       return;
