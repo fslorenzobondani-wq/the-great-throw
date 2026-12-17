@@ -572,7 +572,7 @@ function startTarget() {
   }
 
   function go(sc) {
-    const was = S.scene; S.scene = sc; S.t = 0; if (sc === 'pair') Cam.start(); updateQR();
+    const was = S.scene; S.scene = sc; S.t = 0; if (sc === 'pair') Cam.start(); if (sc === 'draft') S.pickAt = {}; updateQR();
     if (sc === 'crash') { Music.crash(); setTimeout(() => Sfx.boom(), 650); }       // tape stops, then BOOM
     else if (was === 'crash') Music.start();                                          // the soundtrack comes back and keeps looping
   }
@@ -587,7 +587,7 @@ function startTarget() {
     }
     else if (sc === 'draft') {                         // everybody takes a country in turn until they run out; leftovers stay neutral
       const id = COUNTRIES[S.sel]; if (owner(id) !== null) return;
-      S.world.owner[id] = S.picker; S.picker = (S.picker + 1) % S.n;
+      S.world.owner[id] = S.picker; (S.pickAt = S.pickAt || {})[id] = S.t; S.picker = (S.picker + 1) % S.n;
       const taken = Object.keys(S.world.owner).length;
       if (taken >= Math.floor(9 / S.n) * S.n) { S.startOwner = { ...S.world.owner }; S.scenario = scenarioAfter(null); S.last = null; Cam.on === true ? go('win') : go('pair'); }
       else { S.sel = 0; if (owner(COUNTRIES[0]) !== null) move(1); }
@@ -1142,8 +1142,18 @@ function startTarget() {
     }
     if (sc === 'draft') {     // everybody takes countries in turn
       groupShot(false);
-      g.fillStyle = PTXT[S.picker]; g.fillRect(6, 6, 84, 40); g.fillStyle = '#0a246a'; g.fillRect(8, 8, 80, 36);   // top-left, like the duel
-      flag(g, COUNTRIES[S.sel], 34, 14, 36, 24); badge(S.picker, 20, 26);
+      // team board: team 1 on the left, team 2 on the right (team 3 next to team 1); picked flags stack under the team number
+      const cols = S.n === 3 ? [24, 296, 60] : [24, 296], picks = Object.keys(S.world.owner);
+      cols.forEach((x, p) => {
+        const mine = picks.filter(id => S.world.owner[id] === p), now = p === S.picker;
+        if (now && Math.floor(S.t * 3) % 2) { g.fillStyle = PTXT[p]; g.fillRect(x - 9, 2, 18, 17); }
+        badge(p, x, 10);
+        mine.forEach((id, k) => { const at = (S.pickAt || {})[id], drop = at === undefined ? 0 : Math.max(0, .25 - (S.t - at)) * 90; flag(g, id, x - 11, 22 + k * 16 - drop, 22, 14); });
+        if (now && owner(COUNTRIES[S.sel]) === null) {   // ghost of the country being considered, in the next free slot
+          g.globalAlpha = .35 + .25 * Math.sin(S.t * 8); flag(g, COUNTRIES[S.sel], x - 11, 22 + mine.length * 16, 22, 14); g.globalAlpha = 1;
+          g.strokeStyle = PTXT[p]; g.lineWidth = 1; g.strokeRect(x - 11.5, 21.5 + mine.length * 16, 23, 15);
+        }
+      });
       ticker('A CIRCUS OF WORLD POWER');
       return;
     }
