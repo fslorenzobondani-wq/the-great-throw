@@ -753,8 +753,9 @@ function startTarget() {
     if (m.rain > 0) { g.fillStyle = 'rgba(190,210,255,.55)'; for (let i = 0; i < 90; i++) g.fillRect((i * 53 + S.t * 30) % W, (i * 31 + S.t * 230) % H, 1, 4); }
   }
 
-  function desktop(bgOf) {
+  function desktop(bgOf, bare) {
     background(bgOf);
+    if (bare) { taskbar(); return; }   // just the wallpaper and the taskbar, no nation icons
     // one icon per nation. Once the countries are shared out: teams on the sides
     // (player 1 left, 2 right, 3 left below, 4 right below, neutrals grey below the shorter side); icons glide to their new team
     const teams = S.n && Object.keys(S.world.owner || {}).length;
@@ -1022,7 +1023,7 @@ function startTarget() {
       return;
     }
     if (sc === 'rules') {
-      desktop(null);
+      desktop(null, true);
       const x = 10, y = 12, w = 300, h = 204; windowFrame(x, y, w, h, null);
       g.fillStyle = '#fff'; g.font = 'bold 8px monospace'; g.textAlign = 'left'; g.fillText('HOW_TO_PLAY.txt', x + 6, y + 9);
       g.fillStyle = '#fdfdf6'; g.fillRect(x + 2, y + 12, w - 4, h - 14);
