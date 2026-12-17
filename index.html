@@ -918,23 +918,25 @@ function startTarget() {
   function badge(p, x, y) { if (p === null || p === undefined) { g.fillStyle = '#888'; g.fillRect(x - 3, y - 3, 6, 6); return; } g.fillStyle = '#f4f1e6'; g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2); g.fill(); g.fillStyle = PCOL[p]; g.beginPath(); g.arc(x, y, 5.8, 0, Math.PI * 2); g.fill(); number(p + 1, x, y + 3, '#fff'); }
   // the circus "council" seal: our target framed by two olive branches, all in red, like a seal on the wall
   function emblem(cx, cy, r) {
-    g.save(); g.globalAlpha = .8;
-    [1, .78, .56, .34, .14].forEach((k, i) => { g.fillStyle = i % 2 ? '#ff8a7a' : '#d8202a'; g.beginPath(); g.arc(cx, cy, r * k, 0, Math.PI * 2); g.fill(); });
-    g.strokeStyle = '#d8202a'; g.fillStyle = '#d8202a'; g.lineWidth = 2;
-    [-1, 1].forEach(side => {
-      const R = r + 7, a0 = Math.PI / 2 + side * .18, a1 = Math.PI / 2 + side * 2.55;   // from the bottom, round the side, up to the top
+    g.save();
+    g.fillStyle = '#d32626'; g.strokeStyle = '#d32626'; g.lineWidth = 2;
+    [-1, 1].forEach(side => {                              // two olive branches from the bottom, round the sides, up towards the top
+      const R = r + 9, a0 = Math.PI / 2 + side * .2, a1 = Math.PI / 2 + side * 2.6;
       g.beginPath(); g.arc(cx, cy, R, a0, a1, side < 0); g.stroke();
-      for (let k = 0; k < 8; k++) {                       // olive leaves in pairs, pointing up along the stem, one each side
-        const a = a0 + (a1 - a0) * (k + .6) / 8, tan = a + side * Math.PI / 2;   // direction the branch grows
+      for (let k = 0; k < 9; k++) {
+        const a = a0 + (a1 - a0) * (k + .6) / 9, tan = a + side * Math.PI / 2;
         [-1, 1].forEach(io => {
-          const lx = cx + Math.cos(a) * (R + io * 3.5), ly = cy + Math.sin(a) * (R + io * 3.5);
-          g.beginPath(); g.ellipse(lx, ly, 5, 2, tan + io * side * .55, 0, Math.PI * 2); g.fill();
+          const lx = cx + Math.cos(a) * (R + io * 4), ly = cy + Math.sin(a) * (R + io * 4);
+          g.beginPath(); g.ellipse(lx, ly, 6, 2.4, tan + io * side * .55, 0, Math.PI * 2); g.fill();
         });
       }
-      const at = a1, tx = cx + Math.cos(at) * R, ty = cy + Math.sin(at) * R;   // the leaf at the tip
-      g.beginPath(); g.ellipse(tx, ty, 5, 2, at + side * Math.PI / 2, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx + Math.cos(a1) * R, cy + Math.sin(a1) * R, 6, 2.4, a1 + side * Math.PI / 2, 0, Math.PI * 2); g.fill();
     });
-    g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 10, cy + r + 13); g.lineTo(cx + 6, cy + r + 4); g.moveTo(cx + 10, cy + r + 13); g.lineTo(cx - 6, cy + r + 4); g.stroke();   // crossed stems
+    g.beginPath(); g.moveTo(cx - 12, cy + r + 17); g.lineTo(cx + 7, cy + r + 6); g.moveTo(cx + 12, cy + r + 17); g.lineTo(cx - 7, cy + r + 6); g.stroke();   // crossed stems
+    // the same target as the duel: red and white rings, gold rim with bulbs
+    for (let i = 7; i >= 0; i--) { g.fillStyle = i % 2 ? '#f4efe6' : '#d32626'; g.beginPath(); g.arc(cx, cy, r * (i + 1) / 8, 0, Math.PI * 2); g.fill(); }
+    g.strokeStyle = '#c8a14a'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; g.fillStyle = (Math.floor(S.t * 5) + i) % 2 ? '#fff3a0' : '#8a6a20'; g.fillRect(Math.round(cx + Math.cos(a) * r) - 1, Math.round(cy + Math.sin(a) * r) - 1, 2, 2); }
     g.restore();
   }
 
@@ -942,7 +944,7 @@ function startTarget() {
     // PS1-cover group photo: cyan-to-violet gradient, low-poly sofa
     live(null);
     for (let y = 0; y < 226; y += 2) { const k = y / 226; g.fillStyle = `rgb(${Math.round(90 + 90 * k)},${Math.round(200 - 120 * k)},${Math.round(230 - 30 * k)})`; g.fillRect(0, y, W, 2); }
-    if (S.scene === 'draft') emblem(160, 44, 34);
+    if (S.scene === 'draft') emblem(160, 46, 36);
     g.fillStyle = '#7b2f6e'; g.beginPath(); g.moveTo(4, 150); g.lineTo(316, 150); g.lineTo(306, 186); g.lineTo(14, 186); g.fill();
     g.fillStyle = '#9a3f8a'; g.fillRect(10, 122, 300, 30);
     COUNTRIES.forEach((id, i) => {
@@ -1140,8 +1142,8 @@ function startTarget() {
     }
     if (sc === 'draft') {     // everybody takes countries in turn
       groupShot(false);
-      g.fillStyle = PTXT[S.picker]; g.fillRect(118, 14, 84, 40); g.fillStyle = '#0a246a'; g.fillRect(120, 16, 80, 36);
-      flag(g, COUNTRIES[S.sel], 146, 22, 36, 24); badge(S.picker, 132, 34);
+      g.fillStyle = PTXT[S.picker]; g.fillRect(6, 6, 84, 40); g.fillStyle = '#0a246a'; g.fillRect(8, 8, 80, 36);   // top-left, like the duel
+      flag(g, COUNTRIES[S.sel], 34, 14, 36, 24); badge(S.picker, 20, 26);
       ticker('A CIRCUS OF WORLD POWER');
       return;
     }
